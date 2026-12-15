@@ -136,8 +136,11 @@ func _handle_initialize(params: Dictionary) -> Dictionary:
 		},
 		"instructions":
 		(
-			"Pixelorama MCP server for creating, inspecting, and editing pixel art projects, "
-			+ "layers, frames, cels, palettes, and animations."
+			"Pixelorama MCP server for creating, inspecting, and editing pixel art. "
+			+ "Draw directly on named layers using geometric primitives (draw_rect, "
+			+ "draw_ellipse, draw_line, flood_fill) first and small set_pixels batches "
+			+ "for fine details—do not draft sprites as ASCII grids. Call render_frame "
+			+ "after each pass to visually inspect and refine your work."
 		),
 	}
 

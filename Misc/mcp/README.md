@@ -75,3 +75,7 @@ Use the included zero-dependency Python 3 bridge (`Misc/mcp/pixelorama_mcp_bridg
 - `pixelorama://project/current/frame` — Blended PNG image of the active frame (`image/png`)
 - `pixelorama://palette/current` — Active palette colors (JSON)
 - `pixelorama://projects` — Open project tabs summary (JSON)
+
+## Agent Skill (`SKILL.md`)
+
+An agent skill file is included at [`Misc/mcp/SKILL.md`](SKILL.md) (and bundled in Linux builds under `mcp/SKILL.md`). Install it in your AI coding assistant's skills directory (e.g., `~/.claude/skills/pixelorama-mcp/SKILL.md`, `.cursor/skills/pixelorama-mcp/SKILL.md`, or Antigravity Customizations → Skills) so models draw directly using Pixelorama's layered primitives and `render_frame` visual feedback loops instead of drafting ASCII grids.
