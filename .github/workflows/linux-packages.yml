@@ -145,7 +145,7 @@ jobs:
             https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
           chmod +x appimagetool-x86_64.AppImage
 
-          ARCH=x86_64 ./appimagetool-x86_64.AppImage --appimage-extract-and-run \
+          ARCH=x86_64 ./appimagetool-x86_64.AppImage --appimage-extract-and-run --no-appstream \
             AppDir "dist/${EXPORT_NAME}-${{ steps.version.outputs.app_version }}-x86_64.AppImage"
           chmod +x "dist/${EXPORT_NAME}-${{ steps.version.outputs.app_version }}-x86_64.AppImage"
 
