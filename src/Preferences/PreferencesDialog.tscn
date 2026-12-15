@@ -10,6 +10,7 @@
 [ext_resource type="Script" uid="uid://tfdhqto6j5j0" path="res://src/UI/Nodes/Sliders/ValueSlider.gd" id="8"]
 [ext_resource type="PackedScene" uid="uid://chy5d42l72crk" path="res://src/UI/ExtensionExplorer/ExtensionExplorer.tscn" id="8_jmnx8"]
 [ext_resource type="Script" uid="uid://dc6yf25q3sacq" path="res://src/Preferences/LicenseProperties.gd" id="8_praud"]
+[ext_resource type="Script" path="res://src/Preferences/MCPPreferences.gd" id="9_mcp"]
 
 [sub_resource type="ButtonGroup" id="ButtonGroup_8vsfb"]
 
@@ -2038,6 +2039,101 @@ size_flags_horizontal = 3
 tooltip_text = "A default background color of a new image"
 mouse_default_cursor_shape = 2
 color = Color(0, 0, 0, 0)
+
+[node name="MCP" type="VBoxContainer" parent="MarginContainer/HSplitContainer/VBoxContainer/ScrollContainer/RightSide" unique_id=1948273610]
+visible = false
+layout_mode = 2
+script = ExtResource("9_mcp")
+
+[node name="MCPHeader" type="HBoxContainer" parent="MarginContainer/HSplitContainer/VBoxContainer/ScrollContainer/RightSide/MCP" unique_id=1948273611 groups=["HeaderLabels"]]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Label" type="Label" parent="MarginContainer/HSplitContainer/VBoxContainer/ScrollContainer/RightSide/MCP/MCPHeader" unique_id=1948273612]
+layout_mode = 2
+theme_type_variation = &"HeaderSmall"
+text = "Model Context Protocol (MCP)"
+
+[node name="HSeparator" type="HSeparator" parent="MarginContainer/HSplitContainer/VBoxContainer/ScrollContainer/RightSide/MCP/MCPHeader" unique_id=1948273613]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="MCPContainer" type="GridContainer" parent="MarginContainer/HSplitContainer/VBoxContainer/ScrollContainer/RightSide/MCP" unique_id=1948273614]
+layout_mode = 2
+columns = 3
+
+[node name="EnableMCPLabel" type="Label" parent="MarginContainer/HSplitContainer/VBoxContainer/ScrollContainer/RightSide/MCP/MCPContainer" unique_id=1948273615]
+custom_maximum_size = Vector2(300, -1)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "If enabled, Pixelorama starts a local Model Context Protocol (MCP) Streamable HTTP server for AI assistants."
+mouse_filter = 1
+text = "Enable MCP server:"
+
+[node name="EnableMCP" type="CheckBox" parent="MarginContainer/HSplitContainer/VBoxContainer/ScrollContainer/RightSide/MCP/MCPContainer" unique_id=1948273616]
+custom_maximum_size = Vector2(300, -1)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "If enabled, Pixelorama starts a local Model Context Protocol (MCP) Streamable HTTP server for AI assistants."
+mouse_default_cursor_shape = 2
+text = "On"
+
+[node name="MCPHostLabel" type="Label" parent="MarginContainer/HSplitContainer/VBoxContainer/ScrollContainer/RightSide/MCP/MCPContainer" unique_id=1948273617]
+custom_maximum_size = Vector2(300, -1)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Bind address for the MCP HTTP server. Keep as 127.0.0.1 for local-only access."
+mouse_filter = 1
+text = "Host:"
+
+[node name="MCPHost" type="LineEdit" parent="MarginContainer/HSplitContainer/VBoxContainer/ScrollContainer/RightSide/MCP/MCPContainer" unique_id=1948273618]
+custom_maximum_size = Vector2(300, -1)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Bind address for the MCP HTTP server. Keep as 127.0.0.1 for local-only access."
+placeholder_text = "127.0.0.1"
+
+[node name="MCPPortLabel" type="Label" parent="MarginContainer/HSplitContainer/VBoxContainer/ScrollContainer/RightSide/MCP/MCPContainer" unique_id=1948273619]
+custom_maximum_size = Vector2(300, -1)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "TCP port for the MCP HTTP server (1-65535)."
+mouse_filter = 1
+text = "Port:"
+
+[node name="MCPPort" type="SpinBox" parent="MarginContainer/HSplitContainer/VBoxContainer/ScrollContainer/RightSide/MCP/MCPContainer" unique_id=1948273620]
+custom_minimum_size = Vector2(95, 0)
+custom_maximum_size = Vector2(300, -1)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "TCP port for the MCP HTTP server (1-65535)."
+mouse_default_cursor_shape = 2
+min_value = 1.0
+max_value = 65535.0
+value = 3847.0
+
+[node name="MCPStatusContainer" type="VBoxContainer" parent="MarginContainer/HSplitContainer/VBoxContainer/ScrollContainer/RightSide/MCP" unique_id=1948273621]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="MCPStatusLabel" type="Label" parent="MarginContainer/HSplitContainer/VBoxContainer/ScrollContainer/RightSide/MCP/MCPStatusContainer" unique_id=1948273622]
+layout_mode = 2
+text = "Status: Stopped"
+autowrap_mode = 3
+
+[node name="MCPActions" type="HBoxContainer" parent="MarginContainer/HSplitContainer/VBoxContainer/ScrollContainer/RightSide/MCP/MCPStatusContainer" unique_id=1948273623]
+layout_mode = 2
+
+[node name="CopyEndpointButton" type="Button" parent="MarginContainer/HSplitContainer/VBoxContainer/ScrollContainer/RightSide/MCP/MCPStatusContainer/MCPActions" unique_id=1948273624]
+layout_mode = 2
+mouse_default_cursor_shape = 2
+text = "Copy Endpoint URL"
+
+[node name="RestartServerButton" type="Button" parent="MarginContainer/HSplitContainer/VBoxContainer/ScrollContainer/RightSide/MCP/MCPStatusContainer/MCPActions" unique_id=1948273625]
+layout_mode = 2
+mouse_default_cursor_shape = 2
+text = "Restart Server"
 
 [node name="Reset" type="VBoxContainer" parent="MarginContainer/HSplitContainer/VBoxContainer/ScrollContainer/RightSide" unique_id=999644847]
 unique_name_in_owner = true

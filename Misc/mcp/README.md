@@ -6,6 +6,12 @@ All mutating operations run on Godot's main thread and integrate with Pixelorama
 
 ## Starting the MCP Server
 
+### Via Preferences UI
+Open **Edit → Preferences → MCP** to:
+- Toggle **Enable MCP server** on or off (starts/stops immediately, persisted across restarts)
+- Configure **Host** (default `127.0.0.1`) and **Port** (default `3847`)
+- View live server status, copy the endpoint URL, or restart the server
+
 ### Via CLI
 Launch Pixelorama with `--mcp` (optionally setting `--mcp-port` and `--mcp-host`):
 

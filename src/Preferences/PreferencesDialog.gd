@@ -281,6 +281,23 @@ var preferences: Array[Preference] = [
 	Preference.new("author_contact", "Attribution/AuthorContainer/Contact", "text", ""),
 	Preference.new("author_company", "Attribution/AuthorContainer/CompanyStudio", "text", ""),
 	Preference.new("default_licence", "Attribution/LicenseProperties/LicenceName", "text", ""),
+	Preference.new(
+		"mcp_enabled",
+		"MCP/MCPContainer/EnableMCP",
+		"button_pressed",
+		false,
+		false,
+		_on_mcp_enabled_changed
+	),
+	Preference.new("mcp_host", "MCP/MCPContainer/MCPHost", "text", MCPServer.DEFAULT_HOST),
+	Preference.new(
+		"mcp_port",
+		"MCP/MCPContainer/MCPPort",
+		"value",
+		MCPServer.DEFAULT_PORT,
+		false,
+		_on_mcp_port_changed
+	),
 ]
 
 var content_list := PackedStringArray([])
@@ -360,6 +377,9 @@ func _ready() -> void:
 		var startup := right_side.get_node(^"Startup")
 		right_side.remove_child(startup)
 		startup.queue_free()
+		var mcp := right_side.get_node(^"MCP")
+		right_side.remove_child(mcp)
+		mcp.queue_free()
 		right_side.get_node(^"Language").visible = true
 		Global.open_last_project = false
 		%ClearRecentFiles.hide()
@@ -475,6 +495,18 @@ func _on_Preference_value_changed(value, pref: Preference, button: RestoreDefaul
 	if typeof(value) == TYPE_COLOR:
 		disable = Global.get(prop).is_equal_approx(default_value)
 	button.set_disabled_status(disable)
+
+
+func _on_mcp_enabled_changed(value: bool, pref: Preference, button: RestoreDefaultButton) -> void:
+	_on_Preference_value_changed(value, pref, button)
+	if value:
+		MCPServer.start_server(Global.mcp_host, Global.mcp_port)
+	else:
+		MCPServer.stop_server()
+
+
+func _on_mcp_port_changed(value: float, pref: Preference, button: RestoreDefaultButton) -> void:
+	_on_Preference_value_changed(int(value), pref, button)
 
 
 ## Add fonts to the font option button.
