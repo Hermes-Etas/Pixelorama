@@ -66,6 +66,11 @@ class CLI:
 		[CLI.set_layer_index, "[integer] Used to specify which layer to export by index"],
 		["--layer-name"]:
 		[CLI.set_layer_name, "[string] Used to specify which layer to export by name"],
+		["--mcp"]: [CLI.enable_mcp, "Starts the built-in Model Context Protocol (MCP) server"],
+		["--mcp-port"]:
+		[CLI.set_mcp_port, "[integer] Sets the port for the MCP server and starts it"],
+		["--mcp-host"]:
+		[CLI.set_mcp_host, "[string] Sets the bind host for the MCP server (default 127.0.0.1)"],
 		["--help", "-h", "-?"]: [CLI.generate_help, "Displays this help page"],
 		["--scene"]: [CLI.dummy, "Used internally by Godot."]
 	}
@@ -217,6 +222,22 @@ some useful [b][SYSTEM OPTIONS][/b] are:
 			var layer_index = next_arg.to_int() - 1
 			if layer_index >= 0 and layer_index < project.layers.size():
 				project.export_profile.export_layers = layer_index + 2
+
+	static func enable_mcp(_project: Project, _next_arg: String) -> void:
+		Global.mcp_enabled = true
+		MCPServer.cli_requested = true
+
+	static func set_mcp_port(_project: Project, next_arg: String) -> void:
+		if not next_arg.is_empty() and next_arg.is_valid_int():
+			Global.mcp_port = clampi(next_arg.to_int(), 1, 65535)
+		Global.mcp_enabled = true
+		MCPServer.cli_requested = true
+
+	static func set_mcp_host(_project: Project, next_arg: String) -> void:
+		if not next_arg.is_empty():
+			Global.mcp_host = next_arg
+		Global.mcp_enabled = true
+		MCPServer.cli_requested = true
 
 	static func dummy(_project: Project, _next_arg: String) -> void:
 		pass
@@ -504,6 +525,8 @@ func _handle_cmdline_arguments() -> void:
 				should_export = false
 				get_tree().quit()
 				break
+	if MCPServer.cli_requested:
+		MCPServer.start_server(Global.mcp_host, Global.mcp_port)
 	if should_export:
 		Export.external_export.call_deferred(project)
 
