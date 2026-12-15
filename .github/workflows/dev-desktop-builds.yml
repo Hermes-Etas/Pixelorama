@@ -101,6 +101,8 @@ jobs:
 
   export-mac:
     name: Mac Export 🍎
+    # Disabled until a macOS runner is available; remove `if: false` to re-enable.
+    if: false
     runs-on: macos-latest
     steps:
       - name: Checkout 🛎️
