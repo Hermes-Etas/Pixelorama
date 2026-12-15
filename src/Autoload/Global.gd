@@ -553,6 +553,12 @@ var transformation_preview_alpha := 0.5:
 
 ## Found in Preferences. If [code]true[/code], Pixelorama pauses when unfocused to save CPU usage.
 var pause_when_unfocused := true
+## If [code]true[/code], starts the built-in Model Context Protocol (MCP) server on launch.
+var mcp_enabled := false
+## Bind host address for the built-in MCP server (defaults to localhost only).
+var mcp_host := "127.0.0.1"
+## TCP port for the built-in MCP server.
+var mcp_port := 3847
 ## Found in Preferences. The maximum FPS value Pixelorama can reach. 0 means no limit.
 var fps_limit := 0:
 	set(value):

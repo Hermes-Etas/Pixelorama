@@ -45,6 +45,7 @@ ExtensionsApi="*res://src/Autoload/ExtensionsApi.gd"
 Themes="*res://src/Autoload/Themes.gd"
 Applinks="*res://addons/applinks/applinks.gd"
 TouchGestures="*uid://sgt3jikt4mdr"
+MCPServer="*res://src/Autoload/MCPServer.gd"
 
 [debug]
 
