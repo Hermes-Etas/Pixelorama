@@ -1,0 +1,234 @@
+name: Linux x86_64 Packages (tar.gz, AppImage, RPM)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ master ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ master ]
+    paths-ignore:
+      - "Translations/*"
+      - "installer/*.pot"
+      - "installer/po/*"
+
+concurrency:
+  group: ci-${{ github.actor }}-${{ github.head_ref || github.run_number }}-${{ github.ref }}-linux-packages
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: 4.8
+  EXPORT_NAME: Pixelorama
+
+jobs:
+  export-linux-x86_64:
+    name: Export Linux x86_64
+    runs-on: ubuntu-latest
+    container:
+      image: docker://barichello/godot-ci:4.8
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Setup export templates
+        run: |
+          mkdir -v -p "build/${EXPORT_NAME}-Linux-x86_64" ~/.local/share/godot/export_templates
+          mv "/root/.local/share/godot/export_templates/${GODOT_VERSION}.stable" \
+            "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+
+      - name: Import resources once
+        continue-on-error: true
+        run: godot --headless -v --import
+
+      - name: Export Linux 64-bit
+        run: |
+          godot --headless -v --export-release "Linux 64-bit" \
+            "./build/${EXPORT_NAME}-Linux-x86_64/${EXPORT_NAME}.x86_64"
+          chmod +x "./build/${EXPORT_NAME}-Linux-x86_64/${EXPORT_NAME}.x86_64"
+
+      - name: Bundle pixelorama_data and MCP bridge
+        run: |
+          cp -R ./pixelorama_data "./build/${EXPORT_NAME}-Linux-x86_64/"
+          rm -f "./build/${EXPORT_NAME}-Linux-x86_64/pixelorama_data/.gdignore"
+          if [ -d ./Misc/mcp ]; then
+            mkdir -p "./build/${EXPORT_NAME}-Linux-x86_64/mcp"
+            cp -R ./Misc/mcp/. "./build/${EXPORT_NAME}-Linux-x86_64/mcp/"
+            chmod +x "./build/${EXPORT_NAME}-Linux-x86_64/mcp/pixelorama_mcp_bridge.py"
+          fi
+
+      - name: Create tar.gz archive
+        run: |
+          tar -C build -czvf "build/${EXPORT_NAME}-Linux-x86_64.tar.gz" "${EXPORT_NAME}-Linux-x86_64"
+
+      - name: Upload raw Linux x86_64 build for packaging
+        uses: actions/upload-artifact@v7
+        with:
+          name: pixelorama-linux-x86_64-raw
+          path: ./build/${{ env.EXPORT_NAME }}-Linux-x86_64/
+          retention-days: 1
+
+      - name: Upload Linux x86_64 tar.gz Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.EXPORT_NAME }}-Linux-x86_64.tar.gz
+          path: ./build/${{ env.EXPORT_NAME }}-Linux-x86_64.tar.gz
+          retention-days: 30
+          archive: false
+
+  package-linux:
+    name: Package AppImage & RPM (x86_64)
+    needs: export-linux-x86_64
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout metadata
+        uses: actions/checkout@v7
+
+      - name: Download raw Linux x86_64 build
+        uses: actions/download-artifact@v7
+        with:
+          name: pixelorama-linux-x86_64-raw
+          path: ./build/${{ env.EXPORT_NAME }}-Linux-x86_64
+
+      - name: Resolve version metadata
+        id: version
+        run: |
+          RAW_VER=$(grep -E '^config/version=' project.godot | head -n1 | sed -E 's/^config\/version="v?([^"]+)"/\1/')
+          BASE_VER=$(echo "$RAW_VER" | sed -E 's/-.*$//')
+          SHORT_SHA="${GITHUB_SHA::7}"
+          if echo "$RAW_VER" | grep -q '-'; then
+            SUFFIX=$(echo "$RAW_VER" | sed -E 's/^[^-]+-//' | tr -cd '[:alnum:].')
+            RPM_REL="0.${SUFFIX}.${SHORT_SHA}"
+          else
+            RPM_REL="1"
+          fi
+          echo "app_version=${RAW_VER}" >> "$GITHUB_OUTPUT"
+          echo "rpm_version=${BASE_VER}" >> "$GITHUB_OUTPUT"
+          echo "rpm_release=${RPM_REL}" >> "$GITHUB_OUTPUT"
+          echo "Resolved version: raw=${RAW_VER}, rpm=${BASE_VER}-${RPM_REL}"
+
+      - name: Build AppImage (x86_64)
+        run: |
+          mkdir -p dist AppDir/usr/bin \
+            AppDir/usr/share/applications \
+            AppDir/usr/share/icons/hicolor/256x256/apps \
+            AppDir/usr/share/metainfo \
+            AppDir/usr/share/mime/packages
+
+          cp -a "./build/${EXPORT_NAME}-Linux-x86_64/." AppDir/usr/bin/
+          chmod +x "AppDir/usr/bin/${EXPORT_NAME}.x86_64"
+
+          cat > AppDir/usr/bin/pixelorama << 'EOF'
+          #!/usr/bin/env bash
+          HERE="$(dirname "$(readlink -f "$0")")"
+          exec "${HERE}/Pixelorama.x86_64" "$@"
+          EOF
+          chmod +x AppDir/usr/bin/pixelorama
+
+          cat > AppDir/AppRun << 'EOF'
+          #!/usr/bin/env bash
+          HERE="$(dirname "$(readlink -f "$0")")"
+          exec "${HERE}/usr/bin/Pixelorama.x86_64" "$@"
+          EOF
+          chmod +x AppDir/AppRun
+
+          cp Misc/Linux/com.orama_interactive.Pixelorama.desktop AppDir/
+          cp Misc/Linux/com.orama_interactive.Pixelorama.desktop AppDir/usr/share/applications/
+          cp Misc/Linux/com.orama_interactive.Pixelorama.appdata.xml AppDir/usr/share/metainfo/
+          cp Misc/Linux/com.orama_interactive.Pixelorama.xml AppDir/usr/share/mime/packages/
+          cp assets/graphics/icons/icon.png AppDir/pixelorama.png
+          cp assets/graphics/icons/icon.png AppDir/.DirIcon
+          cp assets/graphics/icons/icon.png AppDir/usr/share/icons/hicolor/256x256/apps/pixelorama.png
+
+          curl -fSL -o appimagetool-x86_64.AppImage \
+            https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x appimagetool-x86_64.AppImage
+
+          ARCH=x86_64 ./appimagetool-x86_64.AppImage --appimage-extract-and-run \
+            AppDir "dist/${EXPORT_NAME}-${{ steps.version.outputs.app_version }}-x86_64.AppImage"
+          chmod +x "dist/${EXPORT_NAME}-${{ steps.version.outputs.app_version }}-x86_64.AppImage"
+
+      - name: Build RPM (x86_64)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y rpm
+
+          mkdir -p rpmbuild/{BUILD,RPMS,SOURCES,SPECS,SRPMS} dist
+
+          cat > rpmbuild/SPECS/pixelorama.spec << 'EOF'
+          %define _build_id_links none
+          %define debug_package %{nil}
+
+          Name:           pixelorama
+          Version:        %{rpm_version}
+          Release:        %{rpm_release}
+          Summary:        Open-source 2D sprite editor and pixel art multitool
+          License:        MIT
+          URL:            https://orama-interactive.itch.io/pixelorama
+          AutoReqProv:    no
+
+          %description
+          Pixelorama is a free and open-source 2D sprite editor built with Godot,
+          including a built-in Model Context Protocol (MCP) server interface.
+
+          %install
+          mkdir -p %{buildroot}/opt/pixelorama
+          mkdir -p %{buildroot}/usr/bin
+          mkdir -p %{buildroot}/usr/share/applications
+          mkdir -p %{buildroot}/usr/share/icons/hicolor/256x256/apps
+          mkdir -p %{buildroot}/usr/share/metainfo
+          mkdir -p %{buildroot}/usr/share/mime/packages
+
+          cp -a "%{workspace}/build/%{export_name}-Linux-x86_64/." %{buildroot}/opt/pixelorama/
+          chmod +x %{buildroot}/opt/pixelorama/%{export_name}.x86_64
+
+          cat > %{buildroot}/usr/bin/pixelorama << 'WRAPPER'
+          #!/usr/bin/env bash
+          exec /opt/pixelorama/Pixelorama.x86_64 "$@"
+          WRAPPER
+          chmod +x %{buildroot}/usr/bin/pixelorama
+
+          cp "%{workspace}/Misc/Linux/com.orama_interactive.Pixelorama.desktop" \
+            %{buildroot}/usr/share/applications/
+          cp "%{workspace}/assets/graphics/icons/icon.png" \
+            %{buildroot}/usr/share/icons/hicolor/256x256/apps/pixelorama.png
+          cp "%{workspace}/Misc/Linux/com.orama_interactive.Pixelorama.appdata.xml" \
+            %{buildroot}/usr/share/metainfo/
+          cp "%{workspace}/Misc/Linux/com.orama_interactive.Pixelorama.xml" \
+            %{buildroot}/usr/share/mime/packages/
+
+          %files
+          /opt/pixelorama
+          /usr/bin/pixelorama
+          /usr/share/applications/com.orama_interactive.Pixelorama.desktop
+          /usr/share/icons/hicolor/256x256/apps/pixelorama.png
+          /usr/share/metainfo/com.orama_interactive.Pixelorama.appdata.xml
+          /usr/share/mime/packages/com.orama_interactive.Pixelorama.xml
+          EOF
+
+          rpmbuild --define "_topdir ${GITHUB_WORKSPACE}/rpmbuild" \
+            --define "workspace ${GITHUB_WORKSPACE}" \
+            --define "export_name ${EXPORT_NAME}" \
+            --define "rpm_version ${{ steps.version.outputs.rpm_version }}" \
+            --define "rpm_release ${{ steps.version.outputs.rpm_release }}" \
+            -bb --target x86_64 rpmbuild/SPECS/pixelorama.spec
+
+          cp rpmbuild/RPMS/x86_64/*.rpm dist/
+          ls -lh dist/
+
+      - name: Upload Linux x86_64 AppImage Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.EXPORT_NAME }}-Linux-x86_64.AppImage
+          path: ./dist/*.AppImage
+          retention-days: 30
+          archive: false
+
+      - name: Upload Linux x86_64 RPM Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.EXPORT_NAME }}-Linux-x86_64.rpm
+          path: ./dist/*.rpm
+          retention-days: 30
+          archive: false
